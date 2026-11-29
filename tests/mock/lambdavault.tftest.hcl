@@ -191,7 +191,8 @@ run "cloudflare_auth_on" {
   }
 
   variables {
-    cloudflare_auth = { enabled = true, team = "myteam", aud = "aud-of-the-application" }
+    lambdavault_version = "0.1.4"
+    cloudflare_auth     = { enabled = true, team = "myteam", aud = "aud-of-the-application" }
   }
 
   assert {
@@ -213,7 +214,25 @@ run "cloudflare_auth_without_aud_rejected" {
   }
 
   variables {
-    cloudflare_auth = { enabled = true, team = "myteam" }
+    lambdavault_version = "0.1.4"
+    cloudflare_auth     = { enabled = true, team = "myteam" }
+  }
+
+  expect_failures = [var.cloudflare_auth]
+}
+
+# cloudflare_auth on with a lambdavault whose proxy does not check the JWT yet: refused at plan time (the URL would
+# look guarded and not be).
+run "cloudflare_auth_on_an_older_release_rejected" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  variables {
+    lambdavault_version = "0.1.3"
+    cloudflare_auth     = { enabled = true, team = "myteam", aud = "aud-of-the-application" }
   }
 
   expect_failures = [var.cloudflare_auth]

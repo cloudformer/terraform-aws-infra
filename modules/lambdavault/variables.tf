@@ -51,6 +51,14 @@ variable "cloudflare_auth" {
     condition     = !var.cloudflare_auth.enabled || (can(regex("^[a-z0-9-]+$", var.cloudflare_auth.team)) && length(var.cloudflare_auth.aud) > 0)
     error_message = "cloudflare_auth: enabled needs team and aud (the Access application's AUD tag)."
   }
+
+  # an older proxy ignores the setting and would leave the URL guarded by Vault's tokens alone
+  validation {
+    condition = !var.cloudflare_auth.enabled || try(
+      sum([for i, part in split(".", var.lambdavault_version) : tonumber(part) * pow(1000, 2 - i)]) >= 1004, false
+    )
+    error_message = "cloudflare_auth: the proxy checks the Access JWT from lambdavault 0.1.4 on; set lambdavault_version to 0.1.4 or later."
+  }
 }
 
 variable "bucket" {

@@ -42,6 +42,7 @@ latency).
 ## Cloudflare Access in front (optional)
 
 ```hcl
+  lambdavault_version = "0.1.4" # the first release whose proxy checks the Access JWT; plan refuses an older one
   cloudflare_auth = {
     enabled = true
     team    = "myteam"              # <team>.cloudflareaccess.com
