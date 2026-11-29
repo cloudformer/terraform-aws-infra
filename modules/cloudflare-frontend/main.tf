@@ -6,7 +6,6 @@
 # so the raw Function URL is closed too.
 
 locals {
-  p           = var.project_name
   origin_host = trimsuffix(trimprefix(var.origin_url, "https://"), "/")
 
   policy_ids = concat(
@@ -38,7 +37,7 @@ resource "cloudflare_dns_record" "this" {
 # ---------------- Worker: forward to the Function URL ----------------
 resource "cloudflare_workers_script" "forward" {
   account_id         = var.account_id
-  script_name        = "${local.p}-forward"
+  script_name        = "${var.project_name}-forward"
   content            = file("${path.module}/worker.js")
   main_module        = "worker.js"
   compatibility_date = "2025-01-01"
@@ -58,7 +57,7 @@ resource "cloudflare_workers_route" "forward" {
 resource "cloudflare_zero_trust_access_service_token" "this" {
   count      = var.service_token ? 1 : 0
   account_id = var.account_id
-  name       = local.p
+  name       = var.project_name
   duration   = var.service_token_duration
 
   # rotation is done by hand in the Cloudflare dashboard: it must not show up as drift here
@@ -70,7 +69,7 @@ resource "cloudflare_zero_trust_access_service_token" "this" {
 resource "cloudflare_zero_trust_access_policy" "sso" {
   count      = length(var.sso_emails) > 0 ? 1 : 0
   account_id = var.account_id
-  name       = "${local.p}-sso"
+  name       = "${var.project_name}-sso"
   decision   = "allow"
   include    = [for e in var.sso_emails : { email = { email = e } }]
 }
@@ -78,14 +77,14 @@ resource "cloudflare_zero_trust_access_policy" "sso" {
 resource "cloudflare_zero_trust_access_policy" "service_token" {
   count      = var.service_token ? 1 : 0
   account_id = var.account_id
-  name       = "${local.p}-service-token"
+  name       = "${var.project_name}-service-token"
   decision   = "non_identity"
   include    = [{ service_token = { token_id = cloudflare_zero_trust_access_service_token.this[0].id } }]
 }
 
 resource "cloudflare_zero_trust_access_application" "this" {
   account_id       = var.account_id
-  name             = local.p
+  name             = var.project_name
   type             = "self_hosted"
   domain           = var.hostname
   session_duration = var.session_duration

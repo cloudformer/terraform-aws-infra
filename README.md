@@ -85,10 +85,8 @@ read on exactly that parameter; the program resolves it at runtime.
 
 ## Planned
 
-- **cloudflare_front** (TODO): a separate module that puts a Function URL behind a domain on Cloudflare: the proxied DNS
-  record, a Cloudflare Access application and policy (who may sign in), and a Worker route + variable that forwards
-  the hostname to the Function URL (the free plan cannot rewrite the Host header otherwise). Its output feeds a
-  project's `cloudflare_auth`, and a new Function URL after a destroy / apply updates the Worker with it. Separate so
-  that nobody who skips Cloudflare needs the Cloudflare provider or a token.
+- **Full names instead of `local.p`** (TODO): `lambdaflow` (14 uses), `ztna` (10), `lambdachecks` (6), `lambdakali` (5)
+  and `lambdazap` (5) still abbreviate the project name as `local.p`. Write `var.project_name`, as `lambdavault`,
+  `cloudflare-frontend`, `s3keepass`, `s3rds` and `s3shift` do. A rename only: every plan stays empty.
 
 MIT, see [LICENSE](LICENSE).

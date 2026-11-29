@@ -15,12 +15,11 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
-  p                    = var.project_name
   account              = data.aws_caller_identity.me.account_id
   package              = "lambdavault==${var.lambdavault_version}" # a release from PyPI, never a working tree
-  bucket               = var.bucket != null ? var.bucket : "${local.p}-data-${local.account}"
+  bucket               = var.bucket != null ? var.bucket : "${var.project_name}-data-${local.account}"
   ssm                  = var.seal.type == "ssm"
-  unseal_key_parameter = "/${local.p}/unseal-key"
+  unseal_key_parameter = "/${var.project_name}/unseal-key"
   unseal_key_arn       = "arn:aws:ssm:${data.aws_region.current.region}:${local.account}:parameter${local.unseal_key_parameter}"
 }
 
@@ -36,7 +35,7 @@ module "bucket" {
 module "backup" {
   count             = var.s3_backup.enabled ? 1 : 0
   source            = "../../components/s3_backup"
-  name              = "${local.p}-backup"
+  name              = "${var.project_name}-backup"
   source_bucket     = module.bucket.name
   source_bucket_arn = module.bucket.arn
   prefixes          = [""]
@@ -49,8 +48,8 @@ module "backup" {
 module "seal" {
   count                   = var.seal.type == "kms" ? 1 : 0
   source                  = "../../components/kms_key"
-  alias                   = "${local.p}-seal"
-  description             = "${local.p}: Vault auto-unseal"
+  alias                   = "${var.project_name}-seal"
+  description             = "${var.project_name}: Vault auto-unseal"
   deletion_window_in_days = var.seal.kms_deletion_window_days
 }
 
@@ -67,7 +66,7 @@ data "archive_file" "proxy" {
 
 module "ecr" {
   source = "../../components/ecr_repository"
-  name   = local.p
+  name   = var.project_name
 }
 
 # built on this machine with Docker, pushed for both architectures; only when the build context changes
@@ -83,9 +82,9 @@ module "image" {
 module "vault" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-lambda"
-  role_name            = "${local.p}-lambda-role"
-  policy_name          = "${local.p}-lambda-role-policy"
+  function_name        = "${var.project_name}-lambda"
+  role_name            = "${var.project_name}-lambda-role"
+  policy_name          = "${var.project_name}-lambda-role-policy"
   function_url         = false
   package_type         = "Image"
   image_uri            = "${module.image.image}-${var.architecture}" # after the push
@@ -128,9 +127,9 @@ locals {
 module "proxy" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-proxy-lambda"
-  role_name            = "${local.p}-proxy-role"
-  policy_name          = "${local.p}-proxy-role-policy"
+  function_name        = "${var.project_name}-proxy-lambda"
+  role_name            = "${var.project_name}-proxy-role"
+  policy_name          = "${var.project_name}-proxy-role-policy"
   handler              = "lambda_function.lambda_handler"
   runtime              = "python3.12"
   architecture         = var.architecture
