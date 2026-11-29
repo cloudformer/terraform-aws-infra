@@ -168,6 +168,57 @@ run "invalid_seal_rejected" {
   expect_failures = [var.seal]
 }
 
+# cloudflare_auth off (the default): the proxy gets no Cloudflare settings, Vault's tokens are the only gate.
+run "cloudflare_auth_off" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  assert {
+    condition     = !contains(keys(local.proxy_environment), "CLOUDFLARE_AUTH")
+    error_message = "cloudflare_auth off: the proxy should get no CLOUDFLARE_* variable"
+  }
+}
+
+# cloudflare_auth on: the proxy is told to check the Access JWT against this team and aud.
+run "cloudflare_auth_on" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  variables {
+    cloudflare_auth = { enabled = true, team = "myteam", aud = "aud-of-the-application" }
+  }
+
+  assert {
+    condition = (
+      local.proxy_environment["CLOUDFLARE_AUTH"] == "1" &&
+      local.proxy_environment["CLOUDFLARE_TEAM"] == "myteam" &&
+      local.proxy_environment["CLOUDFLARE_AUD"] == "aud-of-the-application"
+    )
+    error_message = "cloudflare_auth on: the proxy should get CLOUDFLARE_AUTH = 1, the team and the aud"
+  }
+}
+
+# cloudflare_auth on without an aud: refused at plan time (the proxy would serve nothing).
+run "cloudflare_auth_without_aud_rejected" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  variables {
+    cloudflare_auth = { enabled = true, team = "myteam" }
+  }
+
+  expect_failures = [var.cloudflare_auth]
+}
+
 # s3_backup off (the default): no backup bucket, no copier, no schedule.
 run "backup_off" {
   command = plan

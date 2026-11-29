@@ -39,6 +39,25 @@ vault secrets enable -path=kvv2 kv-v2 && vault kv put kvv2/app password=p
 The Vault UI is at `<vault_addr>/ui/`. `pip install lambdavault` adds `lambdavault status` (initialized / sealed /
 latency).
 
+## Cloudflare Access in front (optional)
+
+```hcl
+  cloudflare_auth = {
+    enabled = true
+    team    = "myteam"              # <team>.cloudflareaccess.com
+    aud     = module.frontend.aud   # the Access application's AUD tag
+  }
+```
+
+With it on, every request — the UI and the API alike — must carry the JWT Cloudflare Access adds in front of the
+URL: the proxy checks its signature against the team's public keys, its `aud`, issuer and expiry, and answers 403
+to anything else. The Function URL opened directly serves nothing. Vault's own tokens are still needed behind it.
+
+One address serves both: a person opens `https://<hostname>/ui/` and signs in through Access; a program sets
+`VAULT_ADDR=https://<hostname>` and sends its Access service token in the `CF-Access-Client-Id` and
+`CF-Access-Client-Secret` headers with every request. The Cloudflare side (hostname, Worker, Access application,
+service token) is one module: [cloudflare-frontend](../cloudflare-frontend).
+
 ## The seal
 
 Vault encrypts its data with a key that is itself sealed; after every cold start Vault must be unsealed before it

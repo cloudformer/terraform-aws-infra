@@ -38,6 +38,21 @@ variable "seal" {
   }
 }
 
+variable "cloudflare_auth" {
+  description = "Cloudflare Access in front of the URL: enabled = true and every request, the UI and the API alike, must carry the Access JWT Cloudflare adds (a person signs in, a program sends its service token); the proxy checks it against team (<team>.cloudflareaccess.com) and aud (the Access application's AUD tag), so the Function URL opened directly serves nothing. Vault's own tokens are still needed behind it. enabled = false: the other fields are ignored and Vault's tokens are the only gate."
+  type = object({
+    enabled = bool
+    team    = optional(string, "")
+    aud     = optional(string, "")
+  })
+  default = { enabled = false }
+
+  validation {
+    condition     = !var.cloudflare_auth.enabled || (can(regex("^[a-z0-9-]+$", var.cloudflare_auth.team)) && length(var.cloudflare_auth.aud) > 0)
+    error_message = "cloudflare_auth: enabled needs team and aud (the Access application's AUD tag)."
+  }
+}
+
 variable "bucket" {
   description = "Bucket name (global across AWS). null = <project_name>-data-<account id>."
   type        = string

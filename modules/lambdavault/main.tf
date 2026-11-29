@@ -112,6 +112,19 @@ module "vault" {
 
 # ---------------- the proxy: the public entrance, queues callers for the one Vault ----------------
 # url_auth NONE: the URL is public and Vault's own tokens are the gate (as on an EC2 Vault behind a load balancer).
+# cloudflare_auth on: the proxy also refuses every request without a valid Cloudflare Access JWT.
+locals {
+  proxy_environment = merge(
+    { VAULT_FUNCTION = module.vault.function_name, SEAL = var.seal.type },
+    local.ssm ? { UNSEAL_KEY_PARAMETER = local.unseal_key_parameter } : {},
+    var.cloudflare_auth.enabled ? {
+      CLOUDFLARE_AUTH = "1"
+      CLOUDFLARE_TEAM = var.cloudflare_auth.team
+      CLOUDFLARE_AUD  = var.cloudflare_auth.aud
+    } : {},
+  )
+}
+
 module "proxy" {
   source = "../../components/lambda"
 
@@ -128,10 +141,7 @@ module "proxy" {
   reserved_concurrency = -1
   url_auth             = "NONE"
 
-  environment = merge(
-    { VAULT_FUNCTION = module.vault.function_name, SEAL = var.seal.type },
-    local.ssm ? { UNSEAL_KEY_PARAMETER = local.unseal_key_parameter } : {},
-  )
+  environment = local.proxy_environment
 
   policy_statements = concat([
     { Effect = "Allow", Action = ["lambda:InvokeFunction"], Resource = module.vault.function_arn },
