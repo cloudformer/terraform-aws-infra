@@ -19,16 +19,15 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
-  p          = var.project_name
   account    = data.aws_caller_identity.me.account_id
   package    = "lambdazap==${var.lambdazap_version}" # a release from PyPI, never a working tree
-  bucket     = "${local.p}-reports-${local.account}"
+  bucket     = "${var.project_name}-reports-${local.account}"
   tasks      = "tasks/"   # fixed layout: s3://<bucket>/tasks/<task id>.json
   claims     = "claims/"  #               s3://<bucket>/claims/<task id>.json
   leases     = "leases/"  #               s3://<bucket>/leases/<scanner id>.json
   reports    = "reports/" #               s3://<bucket>/reports/<task id>/<host>/...
   expire     = { reports = local.reports, tasks = local.tasks, claims = local.claims, leases = local.leases }
-  secrets    = "/${local.p}/secrets/"
+  secrets    = "/${var.project_name}/secrets/"
   secret_arn = "arn:aws:ssm:${data.aws_region.current.region}:${local.account}:parameter${local.secrets}"
 
   # every build runs the image's scanner loop; what to scan comes through tasks/
@@ -92,7 +91,7 @@ data "archive_file" "code" {
 
 module "ecr" {
   source = "../../components/ecr_repository"
-  name   = local.p
+  name   = var.project_name
 }
 
 # built on this machine with Docker, pushed only for the architecture the Lambda and scanners run on
@@ -109,7 +108,7 @@ module "image" {
 module "scanner" {
   source = "../../components/codebuild_project"
 
-  name                   = "${local.p}-scanner"
+  name                   = "${var.project_name}-scanner"
   image                  = "${module.image.image}-${var.architecture}" # after the push
   ecr_repository_arn     = module.ecr.arn
   architecture           = var.architecture
@@ -165,7 +164,7 @@ module "scanner" {
 module "server" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-lambda"
+  function_name        = "${var.project_name}-lambda"
   handler              = "lambdazap.server.lambda_function.lambda_handler"
   runtime              = "python3.12"
   architecture         = var.architecture

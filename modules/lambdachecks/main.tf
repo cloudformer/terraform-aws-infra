@@ -11,15 +11,14 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
-  p       = var.project_name
   account = data.aws_caller_identity.me.account_id
   package = "lambdachecks==${var.lambdachecks_version}" # a release from PyPI, never a working tree
-  bucket  = var.bucket != null ? var.bucket : "${local.p}-db-${local.account}"
+  bucket  = var.bucket != null ? var.bucket : "${var.project_name}-db-${local.account}"
   prefix  = "db/" # s3rds' fixed layout: s3://<bucket>/db/<db>.sqlite
 
   # by name, not module.manage.function_arn: the manage function's environment holds the web function's URL, and
   # the web function's policy names the manage function; a reference both ways would be a cycle
-  manage_name = "${local.p}-manage"
+  manage_name = "${var.project_name}-manage"
   manage_arn  = "arn:aws:lambda:${data.aws_region.current.region}:${local.account}:function:${local.manage_name}"
 
   # Healthchecks' settings (local_settings.py reads them); the web and the manage function share them
@@ -61,8 +60,8 @@ module "bucket" {
 module "db" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-db-lambda"
-  policy_name          = "${local.p}-db-lambda-role-policy"
+  function_name        = "${var.project_name}-db-lambda"
+  policy_name          = "${var.project_name}-db-lambda-role-policy"
   handler              = "lambda_function.lambda_handler"
   runtime              = "python3.12" # s3rds' own runtime (build.py)
   architecture         = var.architecture
@@ -103,8 +102,8 @@ module "db" {
 module "server" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-lambda"
-  policy_name          = "${local.p}-lambda-role-policy"
+  function_name        = "${var.project_name}-lambda"
+  policy_name          = "${var.project_name}-lambda-role-policy"
   handler              = "lambda_function.lambda_handler"
   runtime              = "python3.13"
   architecture         = var.architecture

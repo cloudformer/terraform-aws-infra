@@ -55,7 +55,7 @@ Makefile         test / smoke PROJECT=<p> / release PROJECT=<p> VERSION=vX.Y.Z
 9. **Docs live in one place**: `modules/<p>/README.md` (the Registry shows the same file). The root README,
    project READMEs, PyPI pages and the org profile only link to it.
 
-## Secrets (the constitution, settled 2026-11-27)
+## Secrets (the constitution, settled 2026-11-27; service tokens per service since 2026-11-29)
 
 What a module's variables and env may carry:
 
@@ -64,11 +64,16 @@ What a module's variables and env may carry:
 | Plain config (region, names, flags) | the real value | the real value | used as-is |
 | Ordinary console sign-in (`http_auth`) | the real password (tfvars, gitignored) — no retrofit | value | compared directly |
 | Important consoles (s3keepass, vault UI) | nothing — Cloudflare Access in front | — | email verification |
-| Machine bootstrap (the ONE shared CF service token) | **only its SSM reference** (`ssm:/idlefree/cf-service-token` or the ARN) | that pointer string | program reads SSM via its own IAM role (the module grants read on exactly that parameter) |
+| Machine bootstrap (a service's own CF service token: one per service, it opens that service only) | **only its SSM reference** (`ssm:/<service>/cloudflare/service-token/client_id` and `…/client_secret`, or the ARNs) | those pointer strings | program reads SSM via its own IAM role (the module grants read on exactly those parameters) |
 | Business secrets (Claude/GitHub/PyPI/game tokens) | nothing, ever | only `VAULT_ADDR` + the vault role name | program logs in with its IAM identity (vault `aws` auth), gets a 15-min token, reads its own kv path |
 
 Never bake a secret value into tfvars-for-machines, env, images or state. lambdavault serves
 running programs only (Lambda/EC2/CodeBuild) — it is not a terraform value source.
+
+One exception, in the owning service's state only: the first secret of the service token that
+`cloudflare-frontend` creates. Cloudflare returns a secret once, at creation, so Terraform holds it;
+Frank puts it into SSM by hand (README → Bootstrap) and a rotation in the Cloudflare dashboard kills
+the copy in the state. The module never rotates and never writes SSM.
 
 ## How we work
 

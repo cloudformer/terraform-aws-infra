@@ -14,11 +14,10 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
-  p              = var.project_name
   account        = data.aws_caller_identity.me.account_id
   package        = "lambdaflow==${var.lambdaflow_version}" # a release from PyPI, never a working tree
   layer_packages = "jinja2==3.1.6 tzdata==2025.2"
-  bucket         = var.bucket != null ? var.bucket : "${local.p}-data-${local.account}"
+  bucket         = var.bucket != null ? var.bucket : "${var.project_name}-data-${local.account}"
 }
 
 # ---------------- storage ----------------
@@ -46,12 +45,12 @@ resource "aws_s3_bucket_lifecycle_configuration" "logs" {
 
 module "table" {
   source = "../../components/dynamodb_table"
-  name   = local.p
+  name   = var.project_name
 }
 
 module "dlq" {
   source = "../../components/sqs_queue"
-  name   = "${local.p}-schedule-dlq"
+  name   = "${var.project_name}-schedule-dlq"
 }
 
 # ---------------- packaging: lambdaflow from PyPI (lambdaflow.server) + its layer ----------------
@@ -68,7 +67,7 @@ data "archive_file" "code" {
 
 module "layer" {
   source                   = "../../components/lambda_layer"
-  name                     = "${local.p}-deps"
+  name                     = "${var.project_name}-deps"
   source_dir               = data.external.build.result.layer
   compatible_architectures = ["arm64"]
 }
@@ -77,9 +76,9 @@ module "layer" {
 module "worker" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-worker"
-  role_name            = "${local.p}-worker"
-  policy_name          = "${local.p}-worker"
+  function_name        = "${var.project_name}-worker"
+  role_name            = "${var.project_name}-worker"
+  policy_name          = "${var.project_name}-worker"
   function_url         = false # invoked by the state machine and the console only
   handler              = "worker.lambda_handler"
   runtime              = "python3.12"
@@ -165,8 +164,8 @@ locals {
 
 module "run" {
   source     = "../../components/step_function"
-  name       = "${local.p}-run"
-  role_name  = "${local.p}-states"
+  name       = "${var.project_name}-run"
+  role_name  = "${var.project_name}-states"
   definition = local.definition
   policy_statements = [
     { Effect = "Allow", Action = "lambda:InvokeFunction", Resource = [local.worker, "${local.worker}:*"] },
@@ -176,8 +175,8 @@ module "run" {
 # ---------------- EventBridge Scheduler: the group and the role its schedules run as; the schedules are the console's ----------------
 module "schedules" {
   source    = "../../components/scheduler_group"
-  name      = local.p
-  role_name = "${local.p}-scheduler"
+  name      = var.project_name
+  role_name = "${var.project_name}-scheduler"
   policy_statements = [
     { Effect = "Allow", Action = "states:StartExecution", Resource = module.run.arn },
     { Effect = "Allow", Action = "sqs:SendMessage", Resource = module.dlq.arn },
@@ -188,9 +187,9 @@ module "schedules" {
 module "console" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-console"
-  role_name            = "${local.p}-console"
-  policy_name          = "${local.p}-console"
+  function_name        = "${var.project_name}-console"
+  role_name            = "${var.project_name}-console"
+  policy_name          = "${var.project_name}-console"
   handler              = "lambda_function.lambda_handler"
   runtime              = "python3.12"
   architecture         = "arm64"

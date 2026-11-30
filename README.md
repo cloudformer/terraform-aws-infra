@@ -67,27 +67,30 @@ button), encrypted at rest, incomplete uploads swept. Backends set `use_lockfile
 Every deployment directory points at it with a hardcoded `backend "s3"` block (backend config
 cannot use variables — hardcoding is both forced and honest).
 
-**2. The machines' Cloudflare service token** — one shared token that lets fleet machines
-through the Access door in front of the vault. If Terraform created the parameter, the token's
-value would land in the state file; by hand it never touches Terraform:
+**2. The SSM parameters of the Cloudflare service tokens** — each service behind Cloudflare Access has its own
+token for programs (it opens that service only). The [cloudflare-frontend](modules/cloudflare-frontend) module
+creates the token (`service_token = true`) and outputs it; putting it where the programs fetch it is done by hand,
+one pair of parameters per service:
 
 ```sh
-ssm_path=/idlefree/cf-service-token
-token=<the service token from the Cloudflare Zero Trust panel>
+service=<the service, e.g. vault>
+dir=<the service's deployment directory>
 region=<your-region>
 profile=<your-aws-profile>
 
-aws --profile $profile --region $region ssm put-parameter --name $ssm_path --type SecureString --value "$token" --overwrite
+aws --profile $profile --region $region ssm put-parameter --name /$service/cloudflare/service-token/client_id \
+  --type String --value "$(terraform -chdir=$dir output -raw service_token_client_id)" --overwrite
+aws --profile $profile --region $region ssm put-parameter --name /$service/cloudflare/service-token/client_secret \
+  --type SecureString --value "$(terraform -chdir=$dir output -raw service_token_client_secret)" --overwrite
 ```
 
-Rotation = rerun that command (about yearly). Modules only ever receive the parameter's PATH
-as a plain string (`cf_token_parameter`), pass it to the function's env and grant the role
-read on exactly that parameter; the program resolves it at runtime.
+Cloudflare shows a token's secret only when it is created, so that first secret is in the service's Terraform
+state. Rotate in the Cloudflare dashboard (the module ignores a rotation: the plan stays empty) and store the new
+secret with the second command, giving the value by hand: the copy in the state is dead from then on. Rotate
+again before the token expires (one year by default).
 
-## Planned
-
-- **Full names instead of `local.p`** (TODO): `lambdaflow` (14 uses), `ztna` (10), `lambdachecks` (6), `lambdakali` (5)
-  and `lambdazap` (5) still abbreviate the project name as `local.p`. Write `var.project_name`, as `lambdavault`,
-  `cloudflare-frontend`, `s3keepass`, `s3rds` and `s3shift` do. A rename only: every plan stays empty.
+A program that calls the service only ever receives the parameters' PATH as a plain string, in its env, with its
+role allowed to read exactly those parameters; it resolves them at run time and sends them as the
+`CF-Access-Client-Id` and `CF-Access-Client-Secret` headers.
 
 MIT, see [LICENSE](LICENSE).

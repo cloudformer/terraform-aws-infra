@@ -6,7 +6,6 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
-  p        = var.project_name
   package  = "ztna==${var.ztna_version}"
   ssh_user = "ec2-user" # Amazon Linux 2023
 }
@@ -14,7 +13,7 @@ locals {
 # ---------------- lease bucket ----------------
 module "bucket" {
   source        = "../../components/s3_bucket"
-  name          = "${local.p}-${data.aws_caller_identity.me.account_id}"
+  name          = "${var.project_name}-${data.aws_caller_identity.me.account_id}"
   force_destroy = var.force_destroy
   versioning    = false
 }
@@ -56,7 +55,7 @@ data "aws_ami" "al2023" {
 }
 
 resource "aws_iam_role" "jump" {
-  name = "${local.p}-jump-role"
+  name = "${var.project_name}-jump-role"
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Principal = { Service = "ec2.amazonaws.com" }, Action = "sts:AssumeRole" }]
@@ -71,25 +70,25 @@ resource "aws_iam_role_policy_attachment" "jump_ssm" {
 
 # the jump reads its own lease and terminates itself (its own agent)
 resource "aws_iam_role_policy" "jump" {
-  name = "${local.p}-jump-policy"
+  name = "${var.project_name}-jump-policy"
   role = aws_iam_role.jump.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Action = ["s3:GetObject"], Resource = "${module.bucket.arn}/leases/*" },
       { Effect = "Allow", Action = ["ec2:TerminateInstances"], Resource = "*",
-      Condition = { StringEquals = { "ec2:ResourceTag/Project" = local.p } } },
+      Condition = { StringEquals = { "ec2:ResourceTag/Project" = var.project_name } } },
     ]
   })
 }
 
 resource "aws_iam_instance_profile" "jump" {
-  name = "${local.p}-jump"
+  name = "${var.project_name}-jump"
   role = aws_iam_role.jump.name
 }
 
 resource "aws_launch_template" "jump" {
-  name_prefix   = "${local.p}-"
+  name_prefix   = "${var.project_name}-"
   image_id      = data.aws_ami.al2023.id
   instance_type = var.instance_type
 
@@ -125,7 +124,7 @@ resource "aws_launch_template" "jump" {
 
   tag_specifications {
     resource_type = "instance"
-    tags          = { Project = local.p }
+    tags          = { Project = var.project_name }
   }
 }
 
@@ -133,7 +132,7 @@ resource "aws_launch_template" "jump" {
 module "server" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-lambda"
+  function_name        = "${var.project_name}-lambda"
   filename             = data.archive_file.code.output_path
   source_code_hash     = data.archive_file.code.output_base64sha256
   handler              = "ztna.server.lambda_function.lambda_handler"
@@ -149,7 +148,7 @@ module "server" {
 
   environment = {
     BUCKET                = module.bucket.name
-    PROJECT               = local.p
+    PROJECT               = var.project_name
     LAUNCH_TEMPLATE_ID    = aws_launch_template.jump.id
     INSTANCE_TYPE         = var.instance_type
     TARGETS               = jsonencode(var.targets)
@@ -173,7 +172,7 @@ module "server" {
       "ssm:DescribeSessions"],
     Resource = "*" },
     { Effect = "Allow", Action = ["ec2:TerminateInstances"], Resource = "*",
-    Condition = { StringEquals = { "ec2:ResourceTag/Project" = local.p } } },
+    Condition = { StringEquals = { "ec2:ResourceTag/Project" = var.project_name } } },
     { Effect = "Allow", Action = ["iam:PassRole"], Resource = aws_iam_role.jump.arn },
     { Effect = "Allow", Action = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"], Resource = "${module.bucket.arn}/leases/*" },
   ]

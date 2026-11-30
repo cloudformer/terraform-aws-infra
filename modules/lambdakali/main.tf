@@ -17,16 +17,15 @@ data "aws_caller_identity" "me" {}
 data "aws_region" "current" {}
 
 locals {
-  p          = var.project_name
   account    = data.aws_caller_identity.me.account_id
   package    = "lambdakali==${var.lambdakali_version}" # a release from PyPI, never a working tree
-  bucket     = "${local.p}-reports-${local.account}"
+  bucket     = "${var.project_name}-reports-${local.account}"
   tasks      = "tasks/"
   claims     = "claims/"
   leases     = "leases/"
   reports    = "reports/"
   expire     = { reports = local.reports, tasks = local.tasks, claims = local.claims, leases = local.leases }
-  secrets    = "/${local.p}/secrets/"
+  secrets    = "/${var.project_name}/secrets/"
   secret_arn = "arn:aws:ssm:${data.aws_region.current.region}:${local.account}:parameter${local.secrets}"
 
   # one image per tier the deployment builds; the console picks which to Start (imageOverride)
@@ -96,7 +95,7 @@ data "archive_file" "code" {
 
 module "ecr" {
   source = "../../components/ecr_repository"
-  name   = local.p
+  name   = var.project_name
 }
 
 # one image per tier (var.image_variants), built with Docker (arm64 only here), pushed to the one ECR repository
@@ -124,7 +123,7 @@ locals {
 module "scanner" {
   source = "../../components/codebuild_project"
 
-  name                   = "${local.p}-scanner"
+  name                   = "${var.project_name}-scanner"
   image                  = local.images[var.default_image].uri # the project's default; Start overrides per scanner
   ecr_repository_arn     = module.ecr.arn
   architecture           = var.architecture
@@ -181,7 +180,7 @@ module "scanner" {
 module "server" {
   source = "../../components/lambda"
 
-  function_name        = "${local.p}-lambda"
+  function_name        = "${var.project_name}-lambda"
   handler              = "lambdakali.server.lambda_function.lambda_handler"
   runtime              = "python3.12"
   architecture         = var.architecture
