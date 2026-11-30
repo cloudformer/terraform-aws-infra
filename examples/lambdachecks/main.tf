@@ -32,11 +32,14 @@ module "checks" {
   # source  = "github.com/cloudformer/terraform-aws-infra//modules/lambdachecks?ref=main" # latest: the main branch, not released yet
   # source  = "../../modules/lambdachecks"                                                # local: this repo's code
 
-  project_name          = "lambdachecks-example"
-  console_auth_username = "admin"
-  console_auth_password = var.console_password
-  secret_key            = var.secret_key
-  force_destroy         = true # an example: destroy removes the database too
+  project_name = "lambdachecks-example"
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.console_password
+  }
+  secret_key    = var.secret_key
+  force_destroy = true # an example: destroy removes the database too
 
   # optional, defaults shown
   # lambdachecks_version = "X.Y.Z"        # unset: the lambdachecks release this module version ships with

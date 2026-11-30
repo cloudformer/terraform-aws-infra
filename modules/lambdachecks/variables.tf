@@ -8,30 +8,35 @@ variable "project_name" {
   }
 }
 
-variable "console_auth_username" {
-  description = "s3rds' sign-in user (HTTP Basic): Healthchecks connects to its database with it, and you sign in to db_url's console with it. It guards every database client, even with console = false."
-  type        = string
-}
 
-variable "console_auth_password" {
-  description = "s3rds' sign-in password (HTTP Basic), at least 16 characters: the database's Function URL is public."
-  type        = string
-  sensitive   = true
+variable "http_auth" {
+  description = "s3rds' sign-in, a user and password (HTTP Basic): Healthchecks connects to its database with it, and you sign in to db_url's console with it. It guards every database client, even with console = false. The only sign-in the database has: enabled must be true."
+  type = object({
+    enabled  = bool
+    username = optional(string, "")
+    password = optional(string, "") # at least 16 characters (the database's Function URL is public), or ssm:/<parameter> read when Terraform runs
+  })
+  sensitive = true
 
   validation {
-    condition     = length(var.console_auth_password) >= 16
-    error_message = "console_auth_password must be at least 16 characters (the Function URL is public)."
+    condition     = var.http_auth.enabled
+    error_message = "http_auth: this is the only sign-in lambdachecks has, so enabled must be true."
+  }
+
+  validation {
+    condition     = !var.http_auth.enabled || (length(var.http_auth.username) > 0 && (startswith(var.http_auth.password, "ssm:/") || length(var.http_auth.password) >= 16))
+    error_message = "http_auth: enabled needs a username and a password of at least 16 characters, or ssm:/<parameter> (the database's Function URL is public)."
   }
 }
 
 variable "secret_key" {
-  description = "Django's SECRET_KEY (sessions, CSRF, signed links), at least 16 characters; keep it stable. It is also the setup key: until the first account exists, the setup page asks for it."
+  description = "Django's SECRET_KEY (sessions, CSRF, signed links), at least 16 characters; keep it stable. It is also the setup key: until the first account exists, the setup page asks for it. Or ssm:/<parameter> to read it from that SSM parameter when Terraform runs."
   type        = string
   sensitive   = true
 
   validation {
-    condition     = length(var.secret_key) >= 16
-    error_message = "secret_key must be at least 16 characters (it guards the setup page of a fresh deployment)."
+    condition     = startswith(var.secret_key, "ssm:/") || length(var.secret_key) >= 16
+    error_message = "secret_key must be at least 16 characters, or ssm:/<parameter> (it guards the setup page of a fresh deployment)."
   }
 }
 

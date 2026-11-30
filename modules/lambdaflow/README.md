@@ -21,8 +21,11 @@ module "airflow" {
   version = "~> 0.2.0"
 
   project_name          = "myairflow"
-  console_auth_username = "admin"
-  console_auth_password = var.console_password # 16+ characters
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.console_password # 16+ characters
+  }
   # task_policy_arns    = [aws_iam_policy.tasks.arn] # what your task code may do
 }
 

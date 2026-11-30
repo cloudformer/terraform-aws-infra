@@ -178,7 +178,7 @@ module "server" {
   environment = {
     HTTP_AUTH             = var.http_auth.enabled ? "1" : "0"
     USER_NAME             = var.http_auth.enabled ? var.http_auth.username : ""
-    PASSWORD              = var.http_auth.enabled ? var.http_auth.password : ""
+    PASSWORD              = module.http_auth_password.value
     CLOUDFLARE_AUTH       = var.cloudflare_auth.enabled ? "1" : "0"
     CLOUDFLARE_TEAM       = var.cloudflare_auth.enabled ? var.cloudflare_auth.team : ""
     CLOUDFLARE_AUD        = var.cloudflare_auth.enabled ? var.cloudflare_auth.aud : ""
@@ -225,4 +225,10 @@ module "server" {
       Condition = { StringLike = { "s3:prefix" = ["${local.reports}*", "${local.tasks}*", "${local.claims}*"] } }
     }
   ]
+}
+
+# http_auth_password: the value itself, or ssm:/<parameter> read when Terraform runs (components/secret)
+module "http_auth_password" {
+  source = "../../components/secret"
+  value  = var.http_auth.enabled ? var.http_auth.password : ""
 }

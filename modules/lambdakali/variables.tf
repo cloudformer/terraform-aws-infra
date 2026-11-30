@@ -20,14 +20,14 @@ variable "http_auth" {
   type = object({
     enabled  = bool
     username = optional(string, "")
-    password = optional(string, "") # at least 16 characters: the web UI is a public URL
+    password = optional(string, "") # at least 16 characters (the web UI is a public URL), or ssm:/<parameter> read when Terraform runs
   })
   default   = { enabled = false }
   sensitive = true
 
   validation {
-    condition     = !var.http_auth.enabled || (length(var.http_auth.username) > 0 && length(var.http_auth.password) >= 16)
-    error_message = "http_auth: enabled needs a username and a password of at least 16 characters (the web UI is a public URL)."
+    condition     = !var.http_auth.enabled || (length(var.http_auth.username) > 0 && (startswith(var.http_auth.password, "ssm:/") || length(var.http_auth.password) >= 16))
+    error_message = "http_auth: enabled needs a username and a password of at least 16 characters, or ssm:/<parameter> (the web UI is a public URL)."
   }
 }
 

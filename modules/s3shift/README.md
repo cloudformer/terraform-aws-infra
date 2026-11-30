@@ -22,8 +22,11 @@ module "warehouse" {
   version = "~> 0.2.0"
 
   project_name          = "mywarehouse"
-  console_auth_username = "admin"
-  console_auth_password = var.console_password # 16+ characters
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.console_password # 16+ characters
+  }
   read_buckets          = ["my-data-lake"]     # your data it may read (external tables, COPY)
 }
 

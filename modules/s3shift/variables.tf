@@ -8,19 +8,24 @@ variable "project_name" {
   }
 }
 
-variable "console_auth_username" {
-  description = "Sign-in user (HTTP Basic) for the console and every client (redshift_connector user=)."
-  type        = string
-}
 
-variable "console_auth_password" {
-  description = "Sign-in password (HTTP Basic), at least 16 characters: the Function URL is public."
-  type        = string
-  sensitive   = true
+variable "http_auth" {
+  description = "Sign-in with a user and password (HTTP Basic) for the console and every client (redshift_connector user= / password=). The only sign-in this module has: enabled must be true."
+  type = object({
+    enabled  = bool
+    username = optional(string, "")
+    password = optional(string, "") # at least 16 characters (the Function URL is public), or ssm:/<parameter> read when Terraform runs
+  })
+  sensitive = true
 
   validation {
-    condition     = length(var.console_auth_password) >= 16
-    error_message = "console_auth_password must be at least 16 characters (the Function URL is public)."
+    condition     = var.http_auth.enabled
+    error_message = "http_auth: this is the only sign-in s3shift has, so enabled must be true."
+  }
+
+  validation {
+    condition     = !var.http_auth.enabled || (length(var.http_auth.username) > 0 && (startswith(var.http_auth.password, "ssm:/") || length(var.http_auth.password) >= 16))
+    error_message = "http_auth: enabled needs a username and a password of at least 16 characters, or ssm:/<parameter> (the Function URL is public)."
   }
 }
 

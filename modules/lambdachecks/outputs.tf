@@ -9,7 +9,7 @@ output "manage_function" {
 }
 
 output "db_url" {
-  description = "s3rds' console: Healthchecks' tables and rows (sign in with console_auth_username / console_auth_password)"
+  description = "s3rds' console: Healthchecks' tables and rows (sign in with http_auth's user and password)"
   value       = module.db.url
 }
 

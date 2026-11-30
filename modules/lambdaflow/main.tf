@@ -203,8 +203,8 @@ module "console" {
   url_auth             = var.function_url_auth
 
   environment = {
-    USER_NAME          = var.console_auth_username
-    PASSWORD           = var.console_auth_password
+    USER_NAME          = var.http_auth.username
+    PASSWORD           = module.http_auth_password.value
     CONSOLE            = var.console ? "1" : "0"
     TABLE              = module.table.name
     BUCKET             = module.bucket.name
@@ -249,4 +249,10 @@ resource "aws_s3_bucket_notification" "dags" {
     filter_suffix       = ".py"
   }
   depends_on = [aws_lambda_permission.s3]
+}
+
+# http_auth's password: the value itself, or ssm:/<parameter> read when Terraform runs (components/secret)
+module "http_auth_password" {
+  source = "../../components/secret"
+  value  = var.http_auth.password
 }

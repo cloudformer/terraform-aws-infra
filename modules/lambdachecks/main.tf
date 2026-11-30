@@ -23,11 +23,11 @@ locals {
 
   # Healthchecks' settings (local_settings.py reads them); the web and the manage function share them
   env = {
-    SECRET_KEY        = var.secret_key
+    SECRET_KEY        = module.secret_key.value
     DB_HOST           = trimsuffix(trimprefix(module.db.url, "https://"), "/")
     DB_NAME           = var.db_name
-    DB_USER           = var.console_auth_username
-    DB_PASSWORD       = var.console_auth_password
+    DB_USER           = var.http_auth.username
+    DB_PASSWORD       = module.http_auth_password.value
     REGISTRATION_OPEN = var.registration_open ? "True" : "False"
   }
 }
@@ -75,8 +75,8 @@ module "db" {
   environment = {
     DB_BUCKET   = module.bucket.name
     DB_PREFIX   = local.prefix
-    DB_USER     = var.console_auth_username
-    DB_PASSWORD = var.console_auth_password
+    DB_USER     = var.http_auth.username
+    DB_PASSWORD = module.http_auth_password.value
     CONSOLE     = var.console ? "1" : "0" # s3rds' console at db_url: Healthchecks' tables and rows
   }
 
@@ -147,4 +147,16 @@ module "manage" {
 resource "aws_lambda_function_event_invoke_config" "manage" {
   function_name          = module.manage.function_name
   maximum_retry_attempts = 0
+}
+
+# http_auth's password: the value itself, or ssm:/<parameter> read when Terraform runs (components/secret)
+module "http_auth_password" {
+  source = "../../components/secret"
+  value  = var.http_auth.password
+}
+
+# secret_key: the value itself, or ssm:/<parameter> read when Terraform runs (components/secret)
+module "secret_key" {
+  source = "../../components/secret"
+  value  = var.secret_key
 }

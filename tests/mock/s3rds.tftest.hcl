@@ -7,6 +7,10 @@ mock_provider "aws" {
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
   }
+
+  mock_data "aws_ssm_parameter" {
+    defaults = { value = "the-value-kept-in-ssm" }
+  }
 }
 
 mock_provider "external" {
@@ -26,9 +30,8 @@ mock_provider "archive" {
 }
 
 variables {
-  project_name          = "test"
-  console_auth_username = "admin"
-  console_auth_password = "a-password-of-16+chars"
+  project_name = "test"
+  http_auth    = { enabled = true, username = "admin", password = "a-password-of-16+chars" }
 }
 
 # Defaults: a read/write and a read-only endpoint, bucket named <project>-db-<account>.
@@ -82,10 +85,10 @@ run "short_password_rejected" {
   }
 
   variables {
-    console_auth_password = "short"
+    http_auth = { enabled = true, username = "admin", password = "short" }
   }
 
-  expect_failures = [var.console_auth_password]
+  expect_failures = [var.http_auth]
 }
 
 # s3_backup off (the default): no backup bucket, no copier, no schedule.
@@ -158,4 +161,41 @@ run "backup_every_too_long_rejected" {
   }
 
   expect_failures = [var.s3_backup]
+}
+
+# The password given as its value (the default above): used as it is, nothing is read from SSM.
+run "password_as_a_value" {
+  command = plan
+
+  module {
+    source = "./modules/s3rds"
+  }
+
+  assert {
+    condition     = module.http_auth_password.parameter == null && nonsensitive(module.http_auth_password.value) == "a-password-of-16+chars"
+    error_message = "a password given as a value should be used unchanged"
+  }
+}
+
+# The password given as ssm:/<parameter>: read from that parameter when Terraform runs.
+run "password_from_ssm" {
+  command = plan
+
+  module {
+    source = "./modules/s3rds"
+  }
+
+  variables {
+    http_auth = { enabled = true, username = "admin", password = "ssm:/test/db/password" }
+  }
+
+  assert {
+    condition     = module.http_auth_password.parameter == "/test/db/password"
+    error_message = "ssm:/test/db/password should read the parameter /test/db/password"
+  }
+
+  assert {
+    condition     = nonsensitive(module.http_auth_password.value) == "the-value-kept-in-ssm"
+    error_message = "the value should be the parameter's"
+  }
 }

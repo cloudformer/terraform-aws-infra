@@ -1,5 +1,5 @@
 output "console_url" {
-  description = "The web UI (and the vault API under /api/); sign in with console_auth_username / console_auth_password."
+  description = "The web UI (and the vault API under /api/); sign in with http_auth's user and password, or through Cloudflare Access."
   value       = module.server.url
 }
 

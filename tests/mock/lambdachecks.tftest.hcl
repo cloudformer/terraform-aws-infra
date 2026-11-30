@@ -35,10 +35,9 @@ mock_provider "archive" {
 }
 
 variables {
-  project_name          = "test"
-  console_auth_username = "admin"
-  console_auth_password = "a-password-of-16+chars"
-  secret_key            = "a-secret-key-of-16+chars"
+  project_name = "test"
+  http_auth    = { enabled = true, username = "admin", password = "a-password-of-16+chars" }
+  secret_key   = "a-secret-key-of-16+chars"
 }
 
 # Defaults: bucket <project>-db-<account>, functions <project>-lambda / -manage / -db-lambda, the existing
@@ -108,10 +107,10 @@ run "short_password_rejected" {
   }
 
   variables {
-    console_auth_password = "short"
+    http_auth = { enabled = true, username = "admin", password = "short" }
   }
 
-  expect_failures = [var.console_auth_password]
+  expect_failures = [var.http_auth]
 }
 
 # An architecture Lambda does not have is refused at plan time.

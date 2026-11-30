@@ -68,8 +68,8 @@ module "endpoint" {
   environment = {
     DB_BUCKET   = module.bucket.name
     DB_PREFIX   = local.prefix
-    DB_USER     = var.console_auth_username
-    DB_PASSWORD = var.console_auth_password
+    DB_USER     = var.http_auth.username
+    DB_PASSWORD = module.http_auth_password.value
     READONLY    = each.value.readonly
     CONSOLE     = var.console ? "1" : "0"
   }
@@ -88,4 +88,10 @@ module "endpoint" {
       Condition = { StringLike = { "s3:prefix" = ["${local.prefix}*"] } }
     }
   ]
+}
+
+# http_auth's password: the value itself, or ssm:/<parameter> read when Terraform runs (components/secret)
+module "http_auth_password" {
+  source = "../../components/secret"
+  value  = var.http_auth.password
 }

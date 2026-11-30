@@ -7,6 +7,10 @@ mock_provider "aws" {
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
   }
+
+  mock_data "aws_ssm_parameter" {
+    defaults = { value = "the-value-kept-in-ssm" }
+  }
 }
 
 mock_provider "external" {
@@ -250,4 +254,36 @@ run "backup_every_too_long_rejected" {
   }
 
   expect_failures = [var.s3_backup]
+}
+
+# http_auth's password given as ssm:/<parameter>: read from that parameter when Terraform runs.
+run "http_auth_password_from_ssm" {
+  command = plan
+
+  module {
+    source = "./modules/s3keepass"
+  }
+
+  variables {
+    http_auth = { enabled = true, username = "admin", password = "ssm:/test/web/password" }
+  }
+
+  assert {
+    condition     = module.http_auth_password.parameter == "/test/web/password" && nonsensitive(module.http_auth_password.value) == "the-value-kept-in-ssm"
+    error_message = "ssm:/test/web/password should read the parameter /test/web/password and use its value"
+  }
+}
+
+# http_auth's password given as its value (the default above): used as it is.
+run "http_auth_password_as_a_value" {
+  command = plan
+
+  module {
+    source = "./modules/s3keepass"
+  }
+
+  assert {
+    condition     = module.http_auth_password.parameter == null && nonsensitive(module.http_auth_password.value) == "a-password-of-16+chars"
+    error_message = "a password given as a value should be used unchanged"
+  }
 }

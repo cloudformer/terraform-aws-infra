@@ -8,19 +8,24 @@ variable "project_name" {
   }
 }
 
-variable "console_auth_username" {
-  description = "Database user (HTTP Basic): console login AND the user= clients connect() with, like the RDS master username; still required with console = false."
-  type        = string
-}
 
-variable "console_auth_password" {
-  description = "Database password (HTTP Basic): console login AND the password= clients connect() with. At least 16 characters."
-  type        = string
-  sensitive   = true
+variable "http_auth" {
+  description = "The database's sign-in, a user and password (HTTP Basic): the console login AND the user= / password= clients connect() with, like the RDS master user; still required with console = false. The only sign-in this module has: enabled must be true."
+  type = object({
+    enabled  = bool
+    username = optional(string, "")
+    password = optional(string, "") # at least 16 characters (the endpoint is a public URL), or ssm:/<parameter> read when Terraform runs
+  })
+  sensitive = true
 
   validation {
-    condition     = length(var.console_auth_password) >= 16
-    error_message = "console_auth_password must be at least 16 characters (the endpoint is a public URL)."
+    condition     = var.http_auth.enabled
+    error_message = "http_auth: this is the only sign-in s3rds has, so enabled must be true."
+  }
+
+  validation {
+    condition     = !var.http_auth.enabled || (length(var.http_auth.username) > 0 && (startswith(var.http_auth.password, "ssm:/") || length(var.http_auth.password) >= 16))
+    error_message = "http_auth: enabled needs a username and a password of at least 16 characters, or ssm:/<parameter> (the endpoint is a public URL)."
   }
 }
 

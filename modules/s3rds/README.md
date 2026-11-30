@@ -23,8 +23,11 @@ module "db" {
   version = "~> 0.1"
 
   project_name          = "myapp"
-  console_auth_username = "admin"
-  console_auth_password = var.db_password # 16+ characters
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.db_password # 16+ characters
+  }
 }
 
 output "db_url" {

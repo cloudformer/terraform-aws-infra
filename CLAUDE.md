@@ -9,8 +9,11 @@ module "db" {
   source  = "cloudformer/infra/aws//modules/s3rds"
   version = "~> 0.1"
   project_name          = "myapp"
-  console_auth_username = "admin"
-  console_auth_password = var.db_password
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.db_password
+  }
 }
 ```
 
@@ -62,7 +65,7 @@ What a module's variables and env may carry:
 | Kind | In tfvars / variables | In the Lambda env | At runtime |
 |---|---|---|---|
 | Plain config (region, names, flags) | the real value | the real value | used as-is |
-| Ordinary console sign-in (`http_auth`) | the real password (tfvars, gitignored) — no retrofit | value | compared directly |
+| Ordinary console sign-in (`http_auth.password`, lambdachecks' `secret_key`) | the real password (tfvars, gitignored), or `ssm:/<parameter>`: Terraform reads that hand-made parameter when it runs (`components/secret`), so the tfvars carries no secret | value (in the state too, either way) | compared directly |
 | Important consoles (s3keepass, vault UI) | nothing — Cloudflare Access in front | — | email verification |
 | Machine bootstrap (a service's own CF service token: one per service, it opens that service only) | **only its SSM reference** (`ssm:/<service>/cloudflare/service-token/client_id` and `…/client_secret`, or the ARNs) | those pointer strings | program reads SSM via its own IAM role (the module grants read on exactly those parameters) |
 | Business secrets (Claude/GitHub/PyPI/game tokens) | nothing, ever | only `VAULT_ADDR` + the vault role name | program logs in with its IAM identity (vault `aws` auth), gets a 15-min token, reads its own kv path |

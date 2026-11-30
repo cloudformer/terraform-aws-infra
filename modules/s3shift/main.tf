@@ -72,8 +72,8 @@ module "server" {
 
   environment = {
     BUCKET    = module.bucket.name
-    USER_NAME = var.console_auth_username
-    PASSWORD  = var.console_auth_password
+    USER_NAME = var.http_auth.username
+    PASSWORD  = module.http_auth_password.value
     CONSOLE   = var.console ? "1" : "0"
   }
 
@@ -101,4 +101,10 @@ module "server" {
       Resource = [for b in var.read_buckets : "arn:aws:s3:::${b}"]
     }
   ])
+}
+
+# http_auth's password: the value itself, or ssm:/<parameter> read when Terraform runs (components/secret)
+module "http_auth_password" {
+  source = "../../components/secret"
+  value  = var.http_auth.password
 }

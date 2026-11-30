@@ -30,9 +30,8 @@ mock_provider "archive" {
 }
 
 variables {
-  project_name          = "test"
-  console_auth_username = "admin"
-  console_auth_password = "a-password-of-16+chars"
+  project_name = "test"
+  http_auth    = { enabled = true, username = "admin", password = "a-password-of-16+chars" }
 }
 
 # Defaults: names from project_name; the console has a URL, the worker none; task logs expire after 30 days.
@@ -93,8 +92,8 @@ run "short_password_rejected" {
   }
 
   variables {
-    console_auth_password = "short"
+    http_auth = { enabled = true, username = "admin", password = "short" }
   }
 
-  expect_failures = [var.console_auth_password]
+  expect_failures = [var.http_auth]
 }

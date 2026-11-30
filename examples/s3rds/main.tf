@@ -25,9 +25,12 @@ module "db" {
   # source  = "github.com/cloudformer/terraform-aws-infra//modules/s3rds?ref=main" # latest: the main branch, not released yet
   # source  = "../../modules/s3rds"                                                # local: this repo's code
 
-  project_name          = "s3rds-example"
-  console_auth_username = "admin"
-  console_auth_password = var.db_password
+  project_name = "s3rds-example"
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.db_password
+  }
 
   # optional, defaults shown
   # s3rds_version     = "0.3.7"

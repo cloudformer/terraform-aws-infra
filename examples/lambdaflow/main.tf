@@ -25,10 +25,13 @@ module "airflow" {
   # source  = "github.com/cloudformer/terraform-aws-infra//modules/lambdaflow?ref=main" # latest: the main branch, not released yet
   # source  = "../../modules/lambdaflow"                                                # local: this repo's code
 
-  project_name          = "lambdaflow-example"
-  console_auth_username = "admin"
-  console_auth_password = var.console_password
-  force_destroy         = true # an example: destroy removes the DAG files and logs too
+  project_name = "lambdaflow-example"
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.console_password
+  }
+  force_destroy = true # an example: destroy removes the DAG files and logs too
 
   # optional, defaults shown
   # lambdaflow_version  = "X.Y.Z"  # unset: the lambdaflow release this module version ships with

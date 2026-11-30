@@ -25,10 +25,13 @@ module "warehouse" {
   # source  = "github.com/cloudformer/terraform-aws-infra//modules/s3shift?ref=main" # latest: the main branch, not released yet
   # source  = "../../modules/s3shift"                                                # local: this repo's code
 
-  project_name          = "s3shift-example"
-  console_auth_username = "admin"
-  console_auth_password = var.console_password
-  force_destroy         = true # an example: destroy removes the tables too
+  project_name = "s3shift-example"
+  http_auth = {
+    enabled  = true
+    username = "admin"
+    password = var.console_password
+  }
+  force_destroy = true # an example: destroy removes the tables too
 
   # optional, defaults shown
   # s3shift_version        = "X.Y.Z"  # unset: the s3shift release this module version ships with
