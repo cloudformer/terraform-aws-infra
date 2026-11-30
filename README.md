@@ -13,6 +13,7 @@ Terraform modules for the [IdleFree](https://cloudformer.github.io/) series, pub
 | [lambdavault](modules/lambdavault) | Serverless HashiCorp Vault: the official binary in a Lambda, data in S3, unseal key in SSM (or KMS) |
 | [lambdazap](modules/lambdazap) | OWASP ZAP scans of your own sites from a web UI; scanners are fresh CodeBuild instances you start and shut down |
 | [lambdakali](modules/lambdakali) | A serverless Kali command console; start a scanner, type shell commands, they run on a fresh CodeBuild instance |
+| [cloudflare-frontend](modules/cloudflare-frontend) | One hostname in front of a project's Function URL, entered only through Cloudflare Access: DNS record, Worker, Access application, who may sign in, the service's own token for programs |
 
 ## Layout
 

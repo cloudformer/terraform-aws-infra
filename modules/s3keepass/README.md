@@ -66,6 +66,8 @@ against the team's public keys, its `aud`, issuer and expiry.
 
 Cloudflare side: an Access application for your hostname (its policy decides who may sign in), and that hostname
 forwarding to the Function URL with the Host header set to the Function URL's host (a Worker, or an Origin Rule).
+The [cloudflare-frontend](../cloudflare-frontend) module creates all of it in one apply and hands its `aud` to
+`cloudflare_auth`.
 
 ## Advanced settings: the new-vault template
 
