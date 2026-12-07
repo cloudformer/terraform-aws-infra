@@ -61,6 +61,17 @@ variable "cloudflare_auth" {
   }
 }
 
+variable "function_url_auth" {
+  description = "How the proxy's Function URL is protected. NONE = public URL, the proxy checks cloudflare_auth and Vault checks its tokens. AWS_IAM = AWS checks a SigV4 signature + IAM permission first: nothing on the internet reaches Vault; the vault CLI and the browser UI cannot sign requests, so they are unusable in this mode."
+  type        = string
+  default     = "NONE"
+
+  validation {
+    condition     = contains(["NONE", "AWS_IAM"], var.function_url_auth)
+    error_message = "function_url_auth must be NONE or AWS_IAM."
+  }
+}
+
 variable "bucket" {
   description = "Bucket name (global across AWS). null = <project_name>-data-<account id>."
   type        = string

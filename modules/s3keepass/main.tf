@@ -111,6 +111,7 @@ module "server" {
   timeout              = 30
   memory_size          = 256
   reserved_concurrency = -1
+  function_url         = var.function_url
   url_auth             = var.function_url_auth
 
   environment = {

@@ -69,6 +69,12 @@ variable "console" {
   default     = true
 }
 
+variable "function_url" {
+  description = "Give the Lambda a Function URL. false = no URL, nothing on the internet reaches it (a main breaker); auth settings untouched."
+  type        = bool
+  default     = true
+}
+
 variable "function_url_auth" {
   description = "How the Function URL is protected. NONE = public URL, the Lambda checks http_auth / cloudflare_auth. AWS_IAM = AWS checks a SigV4 signature + IAM permission first; the browser UI cannot sign requests, so it is unusable in this mode."
   type        = string

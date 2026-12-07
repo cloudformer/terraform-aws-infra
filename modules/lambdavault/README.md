@@ -59,6 +59,17 @@ One address serves both: a person opens `https://<hostname>/ui/` and signs in th
 `CF-Access-Client-Secret` headers with every request. The Cloudflare side (hostname, Worker, Access application,
 service token) is one module: [cloudflare-frontend](../cloudflare-frontend).
 
+## Off the internet
+
+```hcl
+  function_url_auth = "AWS_IAM"
+```
+
+AWS then refuses every request without a SigV4 signature and the IAM permission to call the URL, before the proxy
+runs: nothing on the internet reaches Vault, a Cloudflare hostname in front included. The `vault` CLI and the
+browser UI cannot sign requests, so use it to stop a Vault for a while, or for programs that sign their own calls.
+Remove the line (default `NONE`) to open it again. Data, seal and unseal key are untouched either way.
+
 ## The seal
 
 Vault encrypts its data with a key that is itself sealed; after every cold start Vault must be unsealed before it

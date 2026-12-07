@@ -205,6 +205,51 @@ run "cloudflare_auth_on" {
   }
 }
 
+# function_url_auth: public by default; AWS_IAM closes the proxy's URL to everything unsigned (no public permission).
+run "function_url_public_by_default" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  assert {
+    condition     = module.proxy.url_auth == "NONE"
+    error_message = "the proxy's Function URL should be public (NONE) by default"
+  }
+}
+
+run "function_url_aws_iam" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  variables {
+    function_url_auth = "AWS_IAM"
+  }
+
+  assert {
+    condition     = module.proxy.url_auth == "AWS_IAM"
+    error_message = "function_url_auth = AWS_IAM should reach the proxy's Function URL"
+  }
+}
+
+run "function_url_auth_invalid_rejected" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  variables {
+    function_url_auth = "OPEN"
+  }
+
+  expect_failures = [var.function_url_auth]
+}
+
 # cloudflare_auth on without an aud: refused at plan time (the proxy would serve nothing).
 run "cloudflare_auth_without_aud_rejected" {
   command = plan

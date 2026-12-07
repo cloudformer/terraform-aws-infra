@@ -110,7 +110,8 @@ module "vault" {
 }
 
 # ---------------- the proxy: the public entrance, queues callers for the one Vault ----------------
-# url_auth NONE: the URL is public and Vault's own tokens are the gate (as on an EC2 Vault behind a load balancer).
+# function_url_auth NONE (the default): the URL is public and Vault's own tokens are the gate (as on an EC2 Vault
+# behind a load balancer). AWS_IAM: AWS refuses every unsigned request before the proxy runs.
 # cloudflare_auth on: the proxy also refuses every request without a valid Cloudflare Access JWT.
 locals {
   proxy_environment = merge(
@@ -138,7 +139,7 @@ module "proxy" {
   timeout              = 60 # up to 25 s waiting for a turn + up to 30 s for Vault
   memory_size          = 128
   reserved_concurrency = -1
-  url_auth             = "NONE"
+  url_auth             = var.function_url_auth
 
   environment = local.proxy_environment
 

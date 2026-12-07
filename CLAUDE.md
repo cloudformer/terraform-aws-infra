@@ -78,6 +78,24 @@ One exception, in the owning service's state only: the first secret of the servi
 Frank puts it into SSM by hand (README → Bootstrap) and a rotation in the Cloudflare dashboard kills
 the copy in the state. The module never rotates and never writes SSM.
 
+### Who provisions secrets, and the paths
+
+Terraform (modules and deployments) only **reads** SSM and Vault secrets — it never creates or
+rotates them. They are provisioned **by hand** (bootstrap / operator), the one machine-written
+exception being the vault unseal key, which the running vault writes once at `vault operator init`.
+To add a secret: put it in SSM or Vault first, then reference it (SSM via an `ssm:/…` pointer
+resolved by `ephemeral` / `data` in the deployment root; Vault via the running program's own `aws`
+auth).
+
+Paths:
+- SSM `/terraform/<vendor>/<secret>` — read by Terraform at apply (e.g. the Cloudflare / Vultr
+  provider token). Account-level, shared across deployments.
+- SSM `/<project_name>/<secret>` — read by that deployment's running compute via its IAM role
+  (service token, unseal key). Keyed on `project_name`, never the module type, so instances never
+  collide and IAM scopes to `/<project_name>/*`.
+- Vault `secret/<domain>/<vendor>` — business / AI keys a running program reads (e.g.
+  `secret/ai/openai`). Never SSM unless Terraform apply itself needs the value.
+
 ## How we work
 
 - Discuss first, build after an explicit go ("开始 / 建吧 / 可以了").
