@@ -139,6 +139,7 @@ module "proxy" {
   timeout              = 60 # up to 25 s waiting for a turn + up to 30 s for Vault
   memory_size          = 128
   reserved_concurrency = -1
+  function_url         = var.function_url
   url_auth             = var.function_url_auth
 
   environment = local.proxy_environment

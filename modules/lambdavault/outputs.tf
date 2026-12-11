@@ -1,11 +1,11 @@
 output "vault_addr" {
-  description = "export VAULT_ADDR=<this> for the vault CLI, the Terraform vault provider and hvac"
-  value       = trimsuffix(module.proxy.url, "/")
+  description = "export VAULT_ADDR=<this> for the vault CLI, the Terraform vault provider and hvac; null when function_url = false"
+  value       = var.function_url ? trimsuffix(module.proxy.url, "/") : null
 }
 
 output "ui_url" {
-  description = "The Vault UI"
-  value       = "${trimsuffix(module.proxy.url, "/")}/ui/"
+  description = "The Vault UI; null when function_url = false"
+  value       = var.function_url ? "${trimsuffix(module.proxy.url, "/")}/ui/" : null
 }
 
 output "bucket" {

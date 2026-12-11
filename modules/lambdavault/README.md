@@ -70,6 +70,9 @@ runs: nothing on the internet reaches Vault, a Cloudflare hostname in front incl
 browser UI cannot sign requests, so use it to stop a Vault for a while, or for programs that sign their own calls.
 Remove the line (default `NONE`) to open it again. Data, seal and unseal key are untouched either way.
 
+`function_url = false` goes one step further: the proxy has no Function URL at all, and `vault_addr` and `ui_url`
+are null. Set it back to `true` and AWS creates a new URL with a new address.
+
 ## The seal
 
 Vault encrypts its data with a key that is itself sealed; after every cold start Vault must be unsealed before it

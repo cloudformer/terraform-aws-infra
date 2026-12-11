@@ -61,6 +61,12 @@ variable "cloudflare_auth" {
   }
 }
 
+variable "function_url" {
+  description = "Give the proxy a Function URL. false = no URL, nothing on the internet reaches Vault (a main breaker); vault_addr and ui_url are null, auth settings untouched."
+  type        = bool
+  default     = true
+}
+
 variable "function_url_auth" {
   description = "How the proxy's Function URL is protected. NONE = public URL, the proxy checks cloudflare_auth and Vault checks its tokens. AWS_IAM = AWS checks a SigV4 signature + IAM permission first: nothing on the internet reaches Vault; the vault CLI and the browser UI cannot sign requests, so they are unusable in this mode."
   type        = string

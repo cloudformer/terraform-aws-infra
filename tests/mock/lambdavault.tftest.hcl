@@ -250,6 +250,24 @@ run "function_url_auth_invalid_rejected" {
   expect_failures = [var.function_url_auth]
 }
 
+# function_url = false: the proxy has no URL, so there is no address to hand out.
+run "function_url_off" {
+  command = plan
+
+  module {
+    source = "./modules/lambdavault"
+  }
+
+  variables {
+    function_url = false
+  }
+
+  assert {
+    condition     = output.vault_addr == null && output.ui_url == null
+    error_message = "function_url = false: vault_addr and ui_url should be null"
+  }
+}
+
 # cloudflare_auth on without an aud: refused at plan time (the proxy would serve nothing).
 run "cloudflare_auth_without_aud_rejected" {
   command = plan
