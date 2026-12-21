@@ -27,7 +27,7 @@ mock_provider "archive" {
 
 variables {
   project_name = "test"
-  http_auth    = { enabled = true, username = "admin", password = "a-password-of-16+chars" }
+  http_auth    = { enabled = true, username = "admin", password = "fake-password-of-16+chars" }
 }
 
 # Defaults: bucket <project>-data-<account>, function <project>-lambda, results/ expire after a day.

@@ -1,5 +1,5 @@
 # A minimal s3keepass deployment.
-# export TF_VAR_console_password='a-long-password-16+'
+# export TF_VAR_console_password='fake-long-password-16+'
 # terraform -chdir=examples/s3keepass init && terraform -chdir=examples/s3keepass apply
 
 terraform {

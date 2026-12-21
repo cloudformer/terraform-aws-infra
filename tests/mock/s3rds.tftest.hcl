@@ -31,7 +31,7 @@ mock_provider "archive" {
 
 variables {
   project_name = "test"
-  http_auth    = { enabled = true, username = "admin", password = "a-password-of-16+chars" }
+  http_auth    = { enabled = true, username = "admin", password = "fake-password-of-16+chars" }
 }
 
 # Defaults: a read/write and a read-only endpoint, bucket named <project>-db-<account>.
@@ -172,7 +172,7 @@ run "password_as_a_value" {
   }
 
   assert {
-    condition     = module.http_auth_password.parameter == null && nonsensitive(module.http_auth_password.value) == "a-password-of-16+chars"
+    condition     = module.http_auth_password.parameter == null && nonsensitive(module.http_auth_password.value) == "fake-password-of-16+chars"
     error_message = "a password given as a value should be used unchanged"
   }
 }

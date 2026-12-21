@@ -39,7 +39,7 @@ output "dags_folder" {
 ```
 
 ```bash
-export TF_VAR_console_password='a-long-password-16+'
+export TF_VAR_console_password='fake-long-password-16+'
 terraform init && terraform apply
 aws s3 cp my_dag.py "$(terraform output -raw dags_folder)"   # or upload it in the console
 ```

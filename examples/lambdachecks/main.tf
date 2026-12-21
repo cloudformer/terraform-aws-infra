@@ -1,5 +1,5 @@
 # A minimal lambdachecks deployment. Needs Docker running (the packages are built in AWS's Lambda images).
-# export TF_VAR_console_password='a-long-password-16+'
+# export TF_VAR_console_password='fake-long-password-16+'
 # export TF_VAR_secret_key='a-long-random-string-16+'
 # terraform -chdir=examples/lambdachecks init && terraform -chdir=examples/lambdachecks apply
 

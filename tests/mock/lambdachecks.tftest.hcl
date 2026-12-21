@@ -36,7 +36,7 @@ mock_provider "archive" {
 
 variables {
   project_name = "test"
-  http_auth    = { enabled = true, username = "admin", password = "a-password-of-16+chars" }
+  http_auth    = { enabled = true, username = "admin", password = "fake-password-of-16+chars" }
   secret_key   = "a-secret-key-of-16+chars"
 }
 

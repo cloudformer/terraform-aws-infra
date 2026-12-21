@@ -1,5 +1,5 @@
 # A minimal lambdaflow deployment.
-# export TF_VAR_console_password='a-long-password-16+'
+# export TF_VAR_console_password='fake-long-password-16+'
 # terraform -chdir=examples/lambdaflow init && terraform -chdir=examples/lambdaflow apply
 
 terraform {

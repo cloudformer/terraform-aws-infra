@@ -36,7 +36,7 @@ output "console_url" {
 ```
 
 ```bash
-export TF_VAR_console_password='a-long-password-16+'
+export TF_VAR_console_password='fake-long-password-16+'
 terraform init && terraform apply
 pip install s3shift
 ```

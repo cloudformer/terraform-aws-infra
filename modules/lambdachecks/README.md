@@ -41,7 +41,7 @@ output "url" {
 ```
 
 ```bash
-export TF_VAR_console_password='a-long-password-16+'
+export TF_VAR_console_password='fake-long-password-16+'
 export TF_VAR_secret_key="$(python3 -c 'import secrets; print(secrets.token_urlsafe(40))')"   # keep it: it must stay stable
 terraform init && terraform apply   # first run: builds both architectures in Docker, minutes
 ```
