@@ -48,7 +48,7 @@ run "defaults" {
   }
 
   assert {
-    condition     = length(cloudflare_zero_trust_access_policy.sso) == 1 && length(cloudflare_zero_trust_access_policy.sso[0].include) == 2
+    condition     = length(cloudflare_zero_trust_access_policy.sso) == 1 && length(cloudflare_zero_trust_access_policy.sso["sso"].include) == 2
     error_message = "one SSO policy with one rule per address"
   }
 
@@ -107,7 +107,7 @@ run "service_token" {
   }
 
   assert {
-    condition     = cloudflare_zero_trust_access_policy.service_token[0].decision == "non_identity"
+    condition     = cloudflare_zero_trust_access_policy.service_token["service_token"].decision == "non_identity"
     error_message = "programs enter through a non_identity policy"
   }
 
