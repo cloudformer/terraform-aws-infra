@@ -8,9 +8,11 @@
 locals {
   origin_host = trimsuffix(trimprefix(var.origin_url, "https://"), "/")
 
+  # for_each (not count): an orphaned instance keeps its key, so Terraform updates the application to drop the
+  # policy before destroying it — turning service_token off is one apply, not a 409 "policy in use by app".
   policy_ids = concat(
-    cloudflare_zero_trust_access_policy.sso[*].id,
-    cloudflare_zero_trust_access_policy.service_token[*].id,
+    [for p in cloudflare_zero_trust_access_policy.sso : p.id],
+    [for p in cloudflare_zero_trust_access_policy.service_token : p.id],
   )
 
   # how people prove who they are: the ids given, otherwise the account's one-time PIN (an account-level method,
@@ -67,7 +69,7 @@ resource "cloudflare_zero_trust_access_service_token" "this" {
 }
 
 resource "cloudflare_zero_trust_access_policy" "sso" {
-  count      = length(var.sso_emails) > 0 ? 1 : 0
+  for_each   = length(var.sso_emails) > 0 ? toset(["sso"]) : toset([])
   account_id = var.account_id
   name       = "${var.project_name}-sso"
   decision   = "allow"
@@ -75,11 +77,23 @@ resource "cloudflare_zero_trust_access_policy" "sso" {
 }
 
 resource "cloudflare_zero_trust_access_policy" "service_token" {
-  count      = var.service_token ? 1 : 0
+  for_each   = var.service_token ? toset(["service_token"]) : toset([])
   account_id = var.account_id
   name       = "${var.project_name}-service-token"
   decision   = "non_identity"
   include    = [{ service_token = { token_id = cloudflare_zero_trust_access_service_token.this[0].id } }]
+}
+
+# count -> for_each migration (<= 0.2.6 deployments): rename in state, never destroy. A deployment with the
+# policy absent (e.g. service_token already off) has nothing at [0]; the matching moved block is then a no-op.
+moved {
+  from = cloudflare_zero_trust_access_policy.sso[0]
+  to   = cloudflare_zero_trust_access_policy.sso["sso"]
+}
+
+moved {
+  from = cloudflare_zero_trust_access_policy.service_token[0]
+  to   = cloudflare_zero_trust_access_policy.service_token["service_token"]
 }
 
 resource "cloudflare_zero_trust_access_application" "this" {
