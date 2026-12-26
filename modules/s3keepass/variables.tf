@@ -69,6 +69,12 @@ variable "console" {
   default     = true
 }
 
+variable "hibp_audit" {
+  description = "The breach check in the web UI (Health > Check breaches). true = the Lambda passes the first 5 hex digits of a password's SHA-1 to Have I Been Pwned and returns the leaked hashes that start with them; the browser makes the match. false = the route refuses and no request leaves. Needs s3keepass >= 0.1.13."
+  type        = bool
+  default     = false
+}
+
 variable "function_url" {
   description = "Give the Lambda a Function URL. false = no URL, nothing on the internet reaches it (a main breaker); auth settings untouched."
   type        = bool

@@ -122,6 +122,7 @@ module "server" {
     CLOUDFLARE_TEAM = var.cloudflare_auth.enabled ? var.cloudflare_auth.team : ""
     CLOUDFLARE_AUD  = var.cloudflare_auth.enabled ? var.cloudflare_auth.aud : ""
     CONSOLE         = var.console ? "1" : "0"
+    HIBP_AUDIT      = var.hibp_audit ? "1" : "0"
     BUCKET          = module.bucket.name
   }
 
