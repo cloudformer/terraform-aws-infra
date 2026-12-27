@@ -128,9 +128,10 @@ module "server" {
 
   policy_statements = [
     {
-      # the vaults: read (and older versions), save, delete
+      # the vaults: read (and older versions), save, delete; older versions deleted for good from the UI's Versions
+      # (after a master key change they still open with the old key) — the backup bucket is out of this role's reach
       Effect   = "Allow"
-      Action   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject"]
+      Action   = ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
       Resource = "${module.bucket.arn}/${local.prefix}*.kdbx"
     },
     {
